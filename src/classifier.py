@@ -1,0 +1,72 @@
+import os
+import pandas as pd
+import matplotlib.pyplot as plt
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import GroupKFold, cross_val_predict
+from sklearn.metrics import classification_report, ConfusionMatrixDisplay
+from sklearn.pipeline import Pipeline
+
+os.makedirs("figures", exist_ok=True)
+
+veep = pd.read_csv("data/processed/veep.csv")
+debates = pd.read_csv("data/processed/debates.csv")
+hearings = pd.read_csv("data/processed/hearings.csv")
+
+veep["label"] = 1
+veep = veep.rename(columns={"episode": "group"})
+debates["label"] = 0
+hearings["label"] = 0
+
+df = pd.concat([veep, debates, hearings], ignore_index=True)
+df = df.dropna(subset=["text"])
+
+X = df["text"].values
+y = df["label"].values
+groups = df["group"].values
+
+pipeline = Pipeline([
+    ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True)),
+    ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
+])
+
+gkf = GroupKFold(n_splits=5)
+y_pred = cross_val_predict(pipeline, X, y, groups=groups, cv=gkf)
+
+print(classification_report(y, y_pred, target_names=["Реальные политики", "Veep"]))
+
+fig, ax = plt.subplots(figsize=(5, 4))
+ConfusionMatrixDisplay.from_predictions(y, y_pred, display_labels=["Реальные политики", "Veep"], ax=ax)
+plt.tight_layout()
+plt.savefig("figures/confusion_matrix.png", dpi=150)
+plt.close()
+
+pipeline.fit(X, y)
+feature_names = pipeline.named_steps["tfidf"].get_feature_names_out()
+coefs = pipeline.named_steps["clf"].coef_[0]
+
+top_veep_idx = coefs.argsort()[-20:][::-1]
+top_real_idx = coefs.argsort()[:20]
+
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 7))
+
+ax1.barh([feature_names[i] for i in top_veep_idx][::-1],
+         [coefs[i] for i in top_veep_idx][::-1], color="steelblue")
+ax1.set_title("Слова, указывающие на Veep")
+
+ax2.barh([feature_names[i] for i in top_real_idx][::-1],
+         [abs(coefs[i]) for i in top_real_idx][::-1], color="coral")
+ax2.set_title("Слова, указывающие на реальных политиков")
+
+plt.suptitle("Коэффициенты логистической регрессии", fontsize=13)
+plt.tight_layout()
+plt.savefig("figures/coefficients.png", dpi=150)
+plt.close()
+
+# Анализ ошибок
+errors = df.copy()
+errors["predicted"] = y_pred
+errors = errors[y != y_pred]
+
+veep_as_real = errors[errors["label"] == 1].sample(10, random_state=42)
+real_as_veep = errors[errors["label"] == 0].sample(10, random_state=42)
