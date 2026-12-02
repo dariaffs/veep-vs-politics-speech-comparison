@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold, cross_val_predict
-from sklearn.metrics import classification_report, ConfusionMatrixDisplay
+from sklearn.metrics import classification_report, ConfusionMatrixDisplay, accuracy_score, precision_score, recall_score, f1_score
 from sklearn.pipeline import Pipeline
 
 os.makedirs("figures", exist_ok=True)
@@ -33,7 +33,12 @@ pipeline = Pipeline([
 gkf = GroupKFold(n_splits=5)
 y_pred = cross_val_predict(pipeline, X, y, groups=groups, cv=gkf)
 
-print(classification_report(y, y_pred, target_names=["Реальные политики", "Veep"]))
+print("LogisticRegression")
+print(f"Accuracy: {accuracy_score(y, y_pred):.3f}")
+print(f"Precision: {precision_score(y, y_pred, average='macro'):.3f}")
+print(f"Recall: {recall_score(y, y_pred, average='macro'):.3f}")
+print(f"F1: {f1_score(y, y_pred, average='macro'):.3f}")
+print()
 
 fig, ax = plt.subplots(figsize=(5, 4))
 ConfusionMatrixDisplay.from_predictions(y, y_pred, display_labels=["Реальные политики", "Veep"], ax=ax)
