@@ -62,11 +62,3 @@ plt.suptitle("Коэффициенты логистической регресс
 plt.tight_layout()
 plt.savefig("figures/coefficients.png", dpi=150)
 plt.close()
-
-# Анализ ошибок
-errors = df.copy()
-errors["predicted"] = y_pred
-errors = errors[y != y_pred]
-
-veep_as_real = errors[errors["label"] == 1].sample(10, random_state=42)
-real_as_veep = errors[errors["label"] == 0].sample(10, random_state=42)
