@@ -9,8 +9,8 @@ from datasets import Dataset
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 from transformers import AutoTokenizer, AutoModelForSequenceClassification, TrainingArguments, Trainer
 
-from google.colab import drive
-drive.mount('/content/drive')
+#from google.colab import drive
+#drive.mount('/content/drive')
 
 veep = pd.read_csv('/content/drive/MyDrive/veep-project/veep.csv')
 debates = pd.read_csv('/content/drive/MyDrive/veep-project/debates.csv')
