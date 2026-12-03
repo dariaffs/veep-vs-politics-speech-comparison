@@ -2,17 +2,23 @@ import re
 import pandas as pd
 from pathlib import Path
 
+# Паттерн для строк, начинающихся с имени спикера в формате GPO:
+# "    Mr. Walsh. I would like to..." или "    The Chairman. Thank you."
 _SPEAKER_LINE = re.compile(
     r'^\s{0,8}'
     r'((?:Mr\.|Ms\.|Mrs\.|Dr\.|Senator|Representative|Chairman|Chairwoman)\s+[A-Za-z][A-Za-z\-]+|The\s+Chair(?:man|woman)?)'
     r'\.\s+(.*)'
 )
 
+# Минимальная и максимальная длина реплики в символах
 MIN_CHARS = 30
 MAX_CHARS = 1500
+
+# Паттерн для шумовых строк: HTML-теги, графика, номера страниц
 _NOISE_LINE = re.compile(r'<[^>]+>|\[GRAPHIC\]|\[TIFF OMITTED\]|^\s*\[Pages?\s+\d|<all>', re.IGNORECASE)
 
 
+# Сохраняет накопленные строки как одну реплику, если она не пустая и нужной длины
 def _flush(rows, speaker, lines, hearing_id):
     if speaker and lines:
         utterance = " ".join(lines).strip()
@@ -21,6 +27,7 @@ def _flush(rows, speaker, lines, hearing_id):
                          "speaker": speaker, "text": utterance})
 
 
+# Разбирает текст одного слушания на реплики по спикерам
 def parse_hearing_text(text, hearing_id):
     rows = []
     current_speaker = None
@@ -44,6 +51,7 @@ def parse_hearing_text(text, hearing_id):
     return rows
 
 
+# Загружает все .txt файлы слушаний из папки
 def load_from_files(txt_dir):
     rows = []
     for path in sorted(Path(txt_dir).glob("*.txt")):

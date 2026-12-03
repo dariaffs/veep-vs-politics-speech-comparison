@@ -2,6 +2,8 @@ import re
 import pandas as pd
 
 MIN_CHARS = 20
+
+# Паттерн для строк, которые являются только сценической ремаркой, например "(Applause)"
 _STAGE_RE = re.compile(r'^\s*\([^)]*\)\s*$')
 
 MODERATORS_2020 = {"Chris Wallace", "Steve Scully", "Kristen Welker"}
@@ -34,6 +36,8 @@ def parse_kaggle_2016(path):
     return df[["source", "group", "speaker", "text"]]
 
 
+# Объединяет все источники, убирает пустые строки, короткие реплики,
+# сценические ремарки и дубликаты
 def load_corpus(demdebates_csv, umsi_debate1_csv, umsi_debate2_csv, kaggle_2016_csv=None):
     dfs = [
         parse_demdebates(demdebates_csv),

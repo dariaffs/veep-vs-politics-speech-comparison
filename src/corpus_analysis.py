@@ -12,11 +12,14 @@ debates = pd.read_csv("data/processed/debates.csv")
 hearings = pd.read_csv("data/processed/hearings.csv")
 real = pd.concat([debates, hearings], ignore_index=True)
 
+# Собираем все тексты и извлекаем имена людей через spaCy,
+# чтобы они не попадали в анализ как значимые слова
 all_texts = pd.concat([veep["text"], real["text"]]).dropna().tolist()
 person_names = get_person_names(all_texts)
 EXCLUDE = STOPWORDS | HESITATIONS | person_names
 
 
+# Вычисляет стилистические признаки корпуса в процентах
 def stylistic(df):
     t = df["text"].dropna()
     return {
@@ -29,6 +32,7 @@ def stylistic(df):
     }
 
 
+# Считаем стилистику для каждого корпуса и строим сравнительный барчарт
 veep_stats = stylistic(veep)
 real_stats = stylistic(real)
 
@@ -48,13 +52,18 @@ plt.savefig("figures/stylistic_features.png", dpi=150)
 plt.close()
 
 
+# Считаем частоту слов в каждом корпусе
 veep_counts = word_counts(veep)
 real_counts = word_counts(real)
 veep_total = sum(veep_counts.values())
 real_total = sum(real_counts.values())
 
+# Общий словарь без стоп-слов, хезитаций и имён
 vocab = (set(veep_counts) | set(real_counts)) - EXCLUDE
 
+# Вычисляем лог-шансы для каждого слова:
+# положительное значение — слово характерно для Veep,
+# отрицательное — для реальных политиков
 alpha = 0.5
 scores = {}
 for word in vocab:
@@ -62,10 +71,12 @@ for word in vocab:
     p_real = (real_counts[word] + alpha) / (real_total + alpha * len(vocab))
     scores[word] = np.log2(p_veep / p_real)
 
+# Топ-20 наиболее характерных слов для каждого класса
 ranked = sorted(scores.items(), key=lambda x: x[1])
 top_real = ranked[:20]
 top_veep = ranked[-20:][::-1]
 
+# Строим барчарт характерной лексики
 fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 7))
 
 veep_words = [w for w, _ in top_veep]
@@ -86,12 +97,14 @@ plt.savefig("figures/distinctive_words.png", dpi=150)
 plt.close()
 
 
+# Частотные словари без исключённых слов — для облаков и топ-15
 veep_freq = {w: c for w, c in veep_counts.items() if w not in EXCLUDE}
 real_freq = {w: c for w, c in real_counts.items() if w not in EXCLUDE}
 
 top15_veep = sorted(veep_freq.items(), key=lambda x: x[1], reverse=True)[:15]
 top15_real = sorted(real_freq.items(), key=lambda x: x[1], reverse=True)[:15]
 
+# Строим сетку 2×2: облака слов (вверху) и топ-15 (внизу)
 fig, axes = plt.subplots(2, 2, figsize=(14, 10))
 
 wc_veep = WordCloud(width=700, height=400, background_color="white",

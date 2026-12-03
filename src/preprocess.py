@@ -15,11 +15,10 @@ with open("src/swl_eng.txt") as f:
 HESITATIONS = {"hmm", "mmm", "umm", "uhh", "ahh", "ohh", "ooh", "huh",
                "yep", "yup", "nah", "ugh", "ahem", "err", "erm", "shh"}
 
-
-
 nlp = spacy.load("en_core_web_sm")
 
 
+# Находит все имена людей (тэг PERSON) в текстах с помощью spaCy
 def get_person_names(texts):
     names = set()
     for doc in nlp.pipe(texts, batch_size=256):
@@ -31,6 +30,8 @@ def get_person_names(texts):
     return names
 
 
+# Считает частоту каждого слова в корпусе
+# Перед подсчётом раскрывает сокращения (I'm → I am) и приводит к нижнему регистру
 def word_counts(df):
     words = []
     for t in df["text"].dropna():

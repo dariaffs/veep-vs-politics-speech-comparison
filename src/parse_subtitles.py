@@ -2,16 +2,17 @@ import re
 import pandas as pd
 from pathlib import Path
 
+# Регулярные выражения для очистки текста субтитров
+_TAG_RE = re.compile(r"<[^>]+>")               # HTML-теги
+_BRACKET_RE = re.compile(r"\[[^\]]+\]")        # текст в квадратных скобках
+_PAREN_RE = re.compile(r"\([^)]+\)")           # текст в круглых скобках
+_MUSIC_RE = re.compile(r"♪[^♪]*♪?")           # музыкальные вставки
+_SPEAKER_RE = re.compile(r"^[A-Z][a-zA-Z\s\-']{1,20}:\s*")   # метки спикера
+_WATERMARK_RE = re.compile(r"addic7ed\.com|opensubtitles|subscene|sync\s+by|corrections?\s+by", re.IGNORECASE)  # водяные знаки
+_EPISODE_RE = re.compile(r"[Ss](\d{1,2})[Ee](\d{1,2})|(\d{1,2})x(\d{2})")  # номер серии в имени файла
 
-_TAG_RE = re.compile(r"<[^>]+>")
-_BRACKET_RE = re.compile(r"\[[^\]]+\]")
-_PAREN_RE = re.compile(r"\([^)]+\)")
-_MUSIC_RE = re.compile(r"♪[^♪]*♪?")
-_SPEAKER_RE = re.compile(r"^[A-Z][a-zA-Z\s\-']{1,20}:\s*")
-_WATERMARK_RE = re.compile(r"addic7ed\.com|opensubtitles|subscene|sync\s+by|corrections?\s+by", re.IGNORECASE)
-_EPISODE_RE = re.compile(r"[Ss](\d{1,2})[Ee](\d{1,2})|(\d{1,2})x(\d{2})")
 
-
+# Удаляет теги, скобки, музыку, метки спикера из одной строки субтитра
 def clean_text(text):
     text = _TAG_RE.sub("", text)
     text = _BRACKET_RE.sub("", text)
@@ -21,6 +22,7 @@ def clean_text(text):
     return " ".join(text.split())
 
 
+# Извлекает номер серии из имени файла и приводит к формату S01E01
 def get_episode_id(filename):
     m = _EPISODE_RE.search(filename)
     if m:
@@ -29,6 +31,7 @@ def get_episode_id(filename):
     return filename
 
 
+# Читает один .srt файл и возвращает список реплик с метаданными
 def parse_srt(path):
     try:
         raw = Path(path).read_text(encoding="utf-8")
@@ -60,6 +63,8 @@ def parse_srt(path):
 TARGET_CHARS = 150
 
 
+# Объединяет короткие соседние реплики одной серии в одну,
+# чтобы привести длину реплик к сопоставимой с дебатами
 def merge_short(rows):
     if not rows:
         return []
@@ -75,6 +80,7 @@ def merge_short(rows):
     return merged
 
 
+# Загружает все .srt файлы из папки, пропуская дубликаты одной серии
 def load_corpus(srt_dir):
     all_rows = []
     seen_groups = set()
