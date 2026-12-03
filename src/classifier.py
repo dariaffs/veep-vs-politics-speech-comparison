@@ -4,8 +4,9 @@ import matplotlib.pyplot as plt
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import GroupKFold, cross_val_predict
-from sklearn.metrics import classification_report, ConfusionMatrixDisplay, accuracy_score, precision_score, recall_score, f1_score
+from sklearn.metrics import ConfusionMatrixDisplay, accuracy_score, precision_score, recall_score, f1_score
 from sklearn.pipeline import Pipeline
+from preprocess import STOPWORDS, HESITATIONS, get_person_names
 
 os.makedirs("figures", exist_ok=True)
 
@@ -25,8 +26,11 @@ X = df["text"].values
 y = df["label"].values
 groups = df["group"].values
 
+person_names = get_person_names(df["text"].tolist())
+stop_words = list(STOPWORDS | HESITATIONS | person_names)
+
 pipeline = Pipeline([
-    ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True)),
+    ("tfidf", TfidfVectorizer(max_features=5000, ngram_range=(1, 2), sublinear_tf=True, stop_words=stop_words, token_pattern=r"(?u)\b[a-z]{3,}\b")),
     ("clf", LogisticRegression(max_iter=1000, class_weight="balanced")),
 ])
 
